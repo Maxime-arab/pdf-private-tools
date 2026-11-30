@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self' blob: data:; font-src 'none'; form-action 'none'">
+<title>أدوات PDF الخاصة بي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f3f5f8;color:#1c2733;font-size:16px}
+header{background:#1f4e79;color:#fff;padding:14px 18px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+nav{display:flex;flex-wrap:wrap;background:#fff;border-bottom:1px solid #d5dbe3}
+nav button{flex:1 1 auto;border:0;background:#fff;padding:12px 10px;font:inherit;cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{border-bottom-color:#1f4e79;color:#1f4e79;font-weight:bold;background:#eaf1f8}
+main{max-width:900px;margin:0 auto;padding:14px}
+.panel{display:none;background:#fff;border:1px solid #d5dbe3;border-radius:6px;padding:14px}
+.panel.on{display:block}
+h2{margin:0 0 8px;font-size:18px}
+.hint{color:#5b6b7b;font-size:13px;margin:0 0 10px}
+.btn{display:inline-block;background:#1f4e79;color:#fff;border:0;border-radius:4px;padding:9px 16px;font:inherit;cursor:pointer;margin:4px 0 4px 6px}
+.btn.sec{background:#e3e9f0;color:#1c2733}
+.btn.red{background:#b3261e}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:3px 9px;margin:0 0 0 3px;font-size:13px}
+.list{margin:10px 0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:6px;border:1px solid #d5dbe3;border-radius:4px;padding:6px 8px;margin-bottom:5px;background:#fafbfc}
+.list .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.list .sz{color:#5b6b7b;font-size:12px;white-space:nowrap}
+.drop{border:2px dashed #9db3c9;border-radius:6px;padding:16px;text-align:center;color:#37506a;background:#f7fafd}
+.status{margin:8px 0;font-size:14px;color:#1f4e79;min-height:20px}
+.err{color:#b3261e}
+.grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pg{width:150px;border:1px solid #cdd5de;border-radius:4px;padding:5px;background:#fafbfc;text-align:center;font-size:13px}
+.pg.del{opacity:.35;background:#f6d6d4}
+.pg .cv{height:150px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden}
+.pg canvas{max-width:100%;max-height:100%;transition:transform .15s}
+.pg .row{margin-top:4px}
+input[type=text],input[type=number],select{font:inherit;padding:6px;border:1px solid #b8c3cf;border-radius:4px;direction:ltr}
+label{display:block;margin:6px 0}
+.res{margin-top:8px}
+footer{max-width:900px;margin:0 auto;padding:6px 14px 20px;font-size:12px;color:#5b6b7b}
+</style>
+</head>
+<body>
+<header><h1>أدوات PDF الخاصة بي</h1><p>كل شيء يعمل داخل متصفحك فقط. ملفاتك لا تُرفع إلى أي خادم ولا يوجد أي اتصال بالإنترنت أثناء العمل.</p></header>
+<nav id="tabs">
+<button data-t="merge" class="on">دمج</button>
+<button data-t="split">تقسيم / استخراج</button>
+<button data-t="org">ترتيب وحذف وتدوير</button>
+<button data-t="img">صور إلى PDF</button>
+<button data-t="comp">تقليل الحجم</button>
+</nav>
+<main>
+
+<section class="panel on" id="p-merge">
+<h2>دمج ملفات PDF</h2>
+<p class="hint">اختر عدة ملفات، رتّبها بالأسهم، ثم اضغط دمج.</p>
+<input type="file" id="m-in" accept=".pdf,application/pdf" multiple>
+<ul class="list" id="m-list"></ul>
+<button class="btn" id="m-go">دمج وتنزيل</button>
+<div class="status" id="m-st"></div>
+</section>
+
+<section class="panel" id="p-split">
+<h2>تقسيم أو استخراج صفحات</h2>
+<input type="file" id="s-in" accept=".pdf,application/pdf">
+<div class="status" id="s-info"></div>
+<label>الطريقة:
+<select id="s-mode">
+<option value="range">استخراج صفحات محددة في ملف واحد</option>
+<option value="ranges">تقسيم إلى ملفات حسب المجالات (كل مجال ملف)</option>
+<option value="each">كل صفحة في ملف مستقل</option>
+<option value="every">كل عدد ثابت من الصفحات في ملف</option>
+</select></label>
+<label id="s-r-l">الصفحات (مثال: 1-3,5,8-10): <input type="text" id="s-r" value="1"></label>
+<label id="s-n-l" style="display:none">عدد الصفحات في كل ملف: <input type="number" id="s-n" value="5" min="1" style="width:80px"></label>
+<button class="btn" id="s-go">تنفيذ</button>
+<div class="status" id="s-st"></div>
+<div class="res" id="s-res"></div>
+</section>
+
+<section class="panel" id="p-org">
+<h2>ترتيب الصفحات وحذفها وتدويرها</h2>
+<p class="hint">حمّل ملفاً واحداً. استعمل الأزرار تحت كل صفحة: تحريك، تدوير، حذف. ثم اضغط حفظ.</p>
+<input type="file" id="o-in" accept=".pdf,application/pdf">
+<div class="status" id="o-st"></div>
+<div id="o-tools" style="display:none">
+<button class="btn sec" id="o-rall">تدوير الكل 90°</button>
+<button class="btn" id="o-go">حفظ وتنزيل</button>
+</div>
+<div class="grid" id="o-grid"></div>
+</section>
+
+<section class="panel" id="p-img">
+<h2>تحويل صور إلى PDF</h2>
+<p class="hint">صور JPG أو PNG (وأنواع أخرى يدعمها المتصفح). كل صورة تصبح صفحة.</p>
+<input type="file" id="i-in" accept="image/*" multiple>
+<ul class="list" id="i-list"></ul>
+<label>حجم الصفحة:
+<select id="i-size"><option value="fit">بحجم الصورة</option><option value="a4">A4 (الصورة تتوسط الصفحة)</option></select></label>
+<button class="btn" id="i-go">إنشاء PDF وتنزيل</button>
+<div class="status" id="i-st"></div>
+</section>
+
+<section class="panel" id="p-comp">
+<h2>تقليل حجم PDF</h2>
+<p class="hint">تنبيه: هذه الطريقة تحوّل كل صفحة إلى صورة مضغوطة. الحجم ينقص غالباً لكن النص لن يمكن تحديده أو نسخه بعد ذلك. احتفظ بالأصل.</p>
+<input type="file" id="c-in" accept=".pdf,application/pdf">
+<label>الجودة:
+<select id="c-q"><option value="0.5|1.0">منخفضة (أصغر حجم)</option><option value="0.65|1.3" selected>متوسطة</option><option value="0.8|1.8">عالية</option></select></label>
+<button class="btn" id="c-go">ضغط وتنزيل</button>
+<div class="status" id="c-st"></div>
+</section>
+
+</main>
+<footer>هذه الصفحة تعمل محلياً. الرابط عام لكن الملفات التي تفتحها لا تغادر جهازك أبداً. أُنشئت بمكتبتي pdf-lib و pdf.js (مضمّنتان داخل الصفحة).</footer>
+
+<script>
+function startApp(workerUrl){
+function ev(id){return document.getElementById(id);}
+pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
+
+function fmt(n){return n>1048576?(n/1048576).toFixed(2)+' MB':Math.round(n/1024)+' KB';}
+function readBuf(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(r.error);};r.readAsArrayBuffer(f);});}
+function download(bytes,name,type){var b=new Blob([bytes],{type:type||'application/pdf'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u);},4000);}
+function setSt(id,t,err){var e=ev(id);e.textContent=t;e.className='status'+(err?' err':'');}
+function tick(){return new Promise(function(r){setTimeout(r,15);});}
+function baseName(n){return n.replace(/\.[^.]*$/,'');}
+function openPdf(buf){return PDFLib.PDFDocument.load(buf,{ignoreEncryption:false});}
+function pdfErr(e){var m=String(e&&e.message||e);return /encrypt/i.test(m)?'الملف محمي بكلمة مرور ولا يمكن فتحه هنا.':'تعذّر فتح الملف: '+m;}
+function parseRanges(s,max){
+  var out=[],parts=s.replace(/\s/g,'').split(',');
+  for(var i=0;i<parts.length;i++){
+    if(!parts[i])continue;
+    var m=/^(\d+)(?:-(\d+))?$/.exec(parts[i]);
+    if(!m)throw new Error('صيغة غير صحيحة: '+parts[i]);
+    var a=+m[1],b=m[2]?+m[2]:a;
+    if(a<1||b<a||b>max)throw new Error('مجال خارج الحدود (عدد الصفحات '+max+'): '+parts[i]);
+    var r=[];for(var k=a;k<=b;k++)r.push(k-1);
+    out.push(r);
+  }
+  if(!out.length)throw new Error('اكتب أرقام الصفحات');
+  return out;
+}
+
+/* tabs */
+var tabs=document.querySelectorAll('#tabs button');
+for(var i=0;i<tabs.length;i++)tabs[i].onclick=function(){
+  for(var j=0;j<tabs.length;j++)tabs[j].className='';
+  this.className='on';
+  var ps=document.querySelectorAll('.panel');for(var k=0;k<ps.length;k++)ps[k].className='panel';
+  ev('p-'+this.getAttribute('data-t')).className='panel on';
+};
+
+/* reorderable file list helper */
+function makeList(listEl,items,showSize){
+  function draw(){
+    listEl.innerHTML='';
+    items.forEach(function(it,i){
+      var li=document.createElement('li');
+      var nm=document.createElement('span');nm.className='nm';nm.textContent=(i+1)+'. '+it.name;li.appendChild(nm);
+      var sz=document.createElement('span');sz.className='sz';sz.textContent=fmt(it.size);li.appendChild(sz);
+      function b(t,fn,dis){var x=document.createElement('button');x.className='btn sec sm';x.textContent=t;x.disabled=dis;x.onclick=fn;li.appendChild(x);}
+      b('▲',function(){items.splice(i-1,0,items.splice(i,1)[0]);draw();},i===0);
+      b('▼',function(){items.splice(i+1,0,items.splice(i,1)[0]);draw();},i===items.length-1);
+      b('حذف',function(){items.splice(i,1);draw();},false);
+      listEl.appendChild(li);
+    });
+  }
+  draw();return draw;
+}
+
+/* MERGE */
+var mItems=[];var mDraw=makeList(ev('m-list'),mItems);
+ev('m-in').onchange=function(){for(var i=0;i<this.files.length;i++)mItems.push({name:this.files[i].name,size:this.files[i].size,file:this.files[i]});this.value='';mDraw();};
+ev('m-go').onclick=async function(){
+  if(mItems.length<2){setSt('m-st','اختر ملفين على الأقل.',1);return;}
+  var btn=this;btn.disabled=true;
+  try{
+    var out=await PDFLib.PDFDocument.create();
+    for(var i=0;i<mItems.length;i++){
+      setSt('m-st','معالجة '+(i+1)+' من '+mItems.length+' ...');await tick();
+      var src=await openPdf(await readBuf(mItems[i].file));
+      var pgs=await out.copyPages(src,src.getPageIndices());
+      pgs.forEach(function(p){out.addPage(p);});
+    }
+    var bytes=await out.save();
+    download(bytes,'merged.pdf');
+    setSt('m-st','تم الدمج: '+out.getPageCount()+' صفحة، '+fmt(bytes.length));
+  }catch(e){setSt('m-st',pdfErr(e),1);}
+  btn.disabled=false;
+};
+
+/* SPLIT */
+var sDoc=null,sName='';
+ev('s-in').onchange=async function(){
+  var f=this.files[0];if(!f)return;
+  try{sDoc=await openPdf(await readBuf(f));sName=baseName(f.name);setSt('s-info',f.name+' : '+sDoc.getPageCount()+' صفحة');}
+  catch(e){sDoc=null;setSt('s-info',pdfErr(e),1);}
+};
+ev('s-mode').onchange=function(){var m=this.value;ev('s-r-l').style.display=(m==='range'||m==='ranges')?'block':'none';ev('s-n-l').style.display=m==='every'?'block':'none';};
+async function makePart(doc,idx){var o=await PDFLib.PDFDocument.create();var p=await o.copyPages(doc,idx);p.forEach(function(x){o.addPage(x);});return o.save();}
+ev('s-go').onclick=async function(){
+  if(!sDoc){setSt('s-st','اختر ملف PDF أولاً.',1);return;}
+  var btn=this;btn.disabled=true;ev('s-res').innerHTML='';
+  try{
+    var n=sDoc.getPageCount(),mode=ev('s-mode').value,groups=[];
+    if(mode==='range'){var rs=parseRanges(ev('s-r').value,n),all=[];rs.forEach(function(r){all=all.concat(r);});groups=[all];}
+    else if(mode==='ranges')groups=parseRanges(ev('s-r').value,n);
+    else if(mode==='each'){for(var i=0;i<n;i++)groups.push([i]);}
+    else{var k=Math.max(1,parseInt(ev('s-n').value,10)||1);for(var a=0;a<n;a+=k){var g=[];for(var b=a;b<Math.min(n,a+k);b++)g.push(b);groups.push(g);}}
+    var files=[];
+    for(var g2=0;g2<groups.length;g2++){
+      setSt('s-st','إنشاء الملف '+(g2+1)+' من '+groups.length+' ...');await tick();
+      var bytes=await makePart(sDoc,groups[g2]);
+      var g=groups[g2];
+      var nm=sName+(groups.length===1?'_extract':'_part'+(g2+1)+'_p'+(g[0]+1)+(g.length>1?'-'+(g[g.length-1]+1):''))+'.pdf';
+      files.push({name:nm,bytes:bytes});
+    }
+    setSt('s-st','تم. '+files.length+' ملف. اضغط على كل ملف لتنزيله:');
+    files.forEach(function(f){
+      var bt=document.createElement('button');bt.className='btn sec';bt.textContent='تنزيل '+f.name+' ('+fmt(f.bytes.length)+')';
+      bt.onclick=function(){download(f.bytes,f.name);};ev('s-res').appendChild(bt);ev('s-res').appendChild(document.createElement('br'));
+    });
+    if(files.length===1)download(files[0].bytes,files[0].name);
+  }catch(e){setSt('s-st',String(e.message||e),1);}
+  btn.disabled=false;
+};
+
+/* ORGANIZE */
+var oBuf=null,oPdfjs=null,oPages=[],oName='';
+function drawOrg(){
+  var grid=ev('o-grid');
+  oPages.forEach(function(p,i){
+    if(!p.el){
+      var d=document.createElement('div');d.className='pg';
+      d.innerHTML='<div class="cv"></div><div class="num"></div><div class="row"></div>';
+      p.el=d;
+    }
+    var d=p.el;d.className='pg'+(p.del?' del':'');
+    d.querySelector('.num').textContent='صفحة '+(p.idx+1)+(p.del?' (محذوفة)':'');
+    if(p.canvas){var cv=d.querySelector('.cv');if(!cv.firstChild)cv.appendChild(p.canvas);p.canvas.style.transform='rotate('+p.rot+'deg)';}
+    var row=d.querySelector('.row');row.innerHTML='';
+    function b(t,fn,dis,cls){var x=document.createElement('button');x.className='btn sm '+(cls||'sec');x.textContent=t;x.disabled=!!dis;x.onclick=fn;row.appendChild(x);}
+    b('◀',function(){oPages.splice(i-1,0,oPages.splice(i,1)[0]);reflow();},i===0);
+    b('▶',function(){oPages.splice(i+1,0,oPages.splice(i,1)[0]);reflow();},i===oPages.length-1);
+    b('↻',function(){p.rot=(p.rot+90)%360;drawOrg();});
+    b(p.del?'استعادة':'حذف',function(){p.del=!p.del;drawOrg();},false,p.del?'sec':'red');
+  });
+}
+function reflow(){var grid=ev('o-grid');oPages.forEach(function(p){grid.appendChild(p.el);});drawOrg();}
+ev('o-in').onchange=async function(){
+  var f=this.files[0];if(!f)return;
+  ev('o-grid').innerHTML='';ev('o-tools').style.display='none';oPages=[];
+  try{
+    oBuf=await readBuf(f);oName=baseName(f.name);
+    var doc=await openPdf(oBuf);var n=doc.getPageCount();
+    oPdfjs=await pdfjsLib.getDocument({data:new Uint8Array(oBuf.slice(0))}).promise;
+    for(var i=0;i<n;i++)oPages.push({idx:i,rot:0,del:false,canvas:null,el:null});
+    ev('o-tools').style.display='block';drawOrg();reflow();
+    for(var j=0;j<n;j++){
+      setSt('o-st','تحميل المعاينات '+(j+1)+' من '+n+' ...');
+      var pg=await oPdfjs.getPage(j+1),vp0=pg.getViewport({scale:1}),sc=140/Math.max(vp0.width,vp0.height),vp=pg.getViewport({scale:sc});
+      var cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+      await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+      var target=null;for(var q=0;q<oPages.length;q++)if(oPages[q].idx===j)target=oPages[q];
+      target.canvas=cv;target.el.querySelector('.cv').appendChild(cv);pg.cleanup();
+      await tick();
+    }
+    setSt('o-st',f.name+' : '+n+' صفحة');
+  }catch(e){setSt('o-st',pdfErr(e),1);}
+};
+ev('o-rall').onclick=function(){oPages.forEach(function(p){p.rot=(p.rot+90)%360;});drawOrg();};
+ev('o-go').onclick=async function(){
+  var keep=oPages.filter(function(p){return !p.del;});
+  if(!keep.length){setSt('o-st','كل الصفحات محذوفة.',1);return;}
+  try{
+    var src=await openPdf(oBuf.slice(0));var out=await PDFLib.PDFDocument.create();
+    var cp=await out.copyPages(src,keep.map(function(p){return p.idx;}));
+    cp.forEach(function(page,i){
+      var base=page.getRotation().angle||0;
+      page.setRotation(PDFLib.degrees((base+keep[i].rot)%360));out.addPage(page);
+    });
+    var bytes=await out.save();download(bytes,oName+'_edited.pdf');
+    setSt('o-st','تم الحفظ: '+keep.length+' صفحة، '+fmt(bytes.length));
+  }catch(e){setSt('o-st',pdfErr(e),1);}
+};
+
+/* IMAGES */
+var iItems=[];var iDraw=makeList(ev('i-list'),iItems);
+ev('i-in').onchange=function(){for(var i=0;i<this.files.length;i++)iItems.push({name:this.files[i].name,size:this.files[i].size,file:this.files[i]});this.value='';iDraw();};
+function imgToJpeg(file){return new Promise(function(res,rej){
+  var u=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);URL.revokeObjectURL(u);
+    c.toBlob(function(b){var r=new FileReader();r.onload=function(){res(r.result);};r.readAsArrayBuffer(b);},'image/jpeg',0.92);};
+  im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('صورة غير مدعومة: '+file.name));};im.src=u;});}
+ev('i-go').onclick=async function(){
+  if(!iItems.length){setSt('i-st','اختر صوراً أولاً.',1);return;}
+  var btn=this;btn.disabled=true;
+  try{
+    var out=await PDFLib.PDFDocument.create(),a4=ev('i-size').value==='a4';
+    for(var i=0;i<iItems.length;i++){
+      setSt('i-st','معالجة '+(i+1)+' من '+iItems.length+' ...');await tick();
+      var f=iItems[i].file,buf=await readBuf(f),img;
+      if(/png$/i.test(f.type))img=await out.embedPng(buf);
+      else if(/jpe?g$/i.test(f.type))img=await out.embedJpg(buf);
+      else img=await out.embedJpg(await imgToJpeg(f));
+      var w=img.width,h=img.height,page;
+      if(a4){page=out.addPage([595.28,841.89]);var s=Math.min(555/w,801/h);var dw=w*s,dh=h*s;page.drawImage(img,{x:(595.28-dw)/2,y:(841.89-dh)/2,width:dw,height:dh});}
+      else{page=out.addPage([w,h]);page.drawImage(img,{x:0,y:0,width:w,height:h});}
+    }
+    var bytes=await out.save();download(bytes,'images.pdf');
+    setSt('i-st','تم: '+out.getPageCount()+' صفحة، '+fmt(bytes.length));
+  }catch(e){setSt('i-st',String(e.message||e),1);}
+  btn.disabled=false;
+};
+
+/* COMPRESS */
+ev('c-go').onclick=async function(){
+  var f=ev('c-in').files[0];if(!f){setSt('c-st','اختر ملف PDF أولاً.',1);return;}
+  var btn=this;btn.disabled=true;
+  try{
+    var q=ev('c-q').value.split('|'),quality=parseFloat(q[0]),scale=parseFloat(q[1]);
+    var buf=await readBuf(f);
+    var pd=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+    var out=await PDFLib.PDFDocument.create();
+    for(var i=1;i<=pd.numPages;i++){
+      setSt('c-st','صفحة '+i+' من '+pd.numPages+' ...');await tick();
+      var pg=await pd.getPage(i),v1=pg.getViewport({scale:1});
+      var s=scale*1.5;var mx=Math.max(v1.width,v1.height)*s;if(mx>2200)s=s*2200/mx;
+      var vp=pg.getViewport({scale:s}),cv=document.createElement('canvas');
+      cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+      var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:cx,viewport:vp}).promise;
+      var jb=await new Promise(function(r){cv.toBlob(r,'image/jpeg',quality);});
+      var img=await out.embedJpg(await readBuf(jb));
+      var p=out.addPage([v1.width,v1.height]);p.drawImage(img,{x:0,y:0,width:v1.width,height:v1.height});
+      cv.width=cv.height=1;pg.cleanup();
+    }
+    var bytes=await out.save();
+    download(bytes,baseName(f.name)+'_small.pdf');
+    setSt('c-st','الحجم قبل: '+fmt(f.size)+' ، بعد: '+fmt(bytes.length)+(bytes.length>=f.size?' (لم ينقص الحجم، استعمل الأصل)':''));
+  }catch(e){setSt('c-st',pdfErr(e),1);}
+  btn.disabled=false;
+};
+}
+function inject(code){var s=document.createElement('script');s.text=code;document.head.appendChild(s);}
+function getText(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u);x.onload=function(){(x.status===200||x.status===0)?res(x.responseText):rej(new Error(u));};x.onerror=function(){rej(new Error(u));};x.send();});}
+function getAll(base,n){var ps=[];for(var i=1;i<=n;i++)ps.push(getText(base+i+'.txt'));return Promise.all(ps).then(function(a){return a.join('');});}
+Promise.all([getAll('lib',2),getText('pdf.min.js'),getAll('wk',4)]).then(function(r){
+  inject(r[0]);inject(r[1]);
+  startApp(URL.createObjectURL(new Blob([r[2]],{type:'text/javascript'})));
+}).catch(function(e){document.getElementById('p-merge').insertAdjacentHTML('afterbegin','<p style="color:#b3261e">تعذّر تحميل المكتبات: '+e.message+'</p>');});
+</script>
+</body>
+</html>
